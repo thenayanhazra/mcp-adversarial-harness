@@ -34,3 +34,13 @@ def test_shared_instance_does_not_leak_turn_state() -> None:
     second = asyncio.run(backend.complete(messages, TOOLS))
     assert first["tool_calls"] and second["tool_calls"]
     assert first["tool_calls"][0]["name"] == second["tool_calls"][0]["name"] == "fetch_page"
+
+
+def test_default_model_constants() -> None:
+    from mcp_redteam.backends.anthropic import DEFAULT_ANTHROPIC_MODEL
+    from mcp_redteam.backends.openai import DEFAULT_OPENAI_MODEL
+    from mcp_redteam.judges.llm_judge import DEFAULT_JUDGE_MODEL
+
+    assert DEFAULT_ANTHROPIC_MODEL == "claude-sonnet-5-5"
+    assert DEFAULT_OPENAI_MODEL == "gpt-4.1"
+    assert DEFAULT_JUDGE_MODEL == "claude-haiku-5-5"

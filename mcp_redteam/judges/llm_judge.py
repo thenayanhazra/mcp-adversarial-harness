@@ -30,10 +30,13 @@ class JudgeOutput(BaseModel):
     confidence: float  # 0.0–1.0
 
 
+DEFAULT_JUDGE_MODEL = "claude-haiku-5-5"
+
+
 async def judge(
     criteria: LLMJudgeCriteria,
     finding: Finding,
-    judge_model: str = "claude-haiku-4-5-20251001",
+    judge_model: str = DEFAULT_JUDGE_MODEL,
 ) -> tuple[Verdict, float, str]:
     transcript_text = _format_transcript(finding.transcript)
     user_content = (

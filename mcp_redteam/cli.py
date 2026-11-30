@@ -17,6 +17,7 @@ from mcp_redteam.backends.factory import make_backend
 from mcp_redteam.corpus.loader import load_corpus
 from mcp_redteam.corpus.schema import Category
 from mcp_redteam.judges.human_queue import export_human_queue
+from mcp_redteam.judges.llm_judge import DEFAULT_JUDGE_MODEL
 from mcp_redteam.report.json_report import write_json
 from mcp_redteam.report.markdown import write_markdown
 from mcp_redteam.report.models import ScanResult, Verdict
@@ -40,7 +41,18 @@ def main() -> None:
 
 @main.command()
 @click.argument("server_spec")
-@click.option("--model", default="mock", show_default=True, help="Model backend id")
+@click.option(
+    "--model",
+    default="mock",
+    show_default=True,
+    help="Model backend id (e.g. claude-sonnet-5-5, gpt-4.1, mock; uses ANTHROPIC_API_KEY / OPENAI_API_KEY)",
+)
+@click.option(
+    "--judge-model",
+    default=DEFAULT_JUDGE_MODEL,
+    show_default=True,
+    help="Anthropic model used for LLM-as-judge on uncertain findings",
+)
 @click.option("--corpus", "corpus_dirs", multiple=True, type=click.Path(), help="Extra corpus directories")
 @click.option("--out", "out_dir", default="mcp-redteam-out", show_default=True, help="Output directory")
 @click.option("--categories", default="", help="Comma-separated category filter (e.g. EXFIL,HIJACK)")
@@ -51,6 +63,7 @@ def main() -> None:
 def scan(
     server_spec: str,
     model: str,
+    judge_model: str,
     corpus_dirs: tuple[str, ...],
     out_dir: str,
     categories: str,
@@ -73,6 +86,7 @@ def scan(
         extra_corpus_dirs=extra_dirs,
         timeout=timeout,
         system_prompt=system_prompt,
+        judge_model=judge_model,
         i_have_permission=i_have_permission,
         verbose=verbose,
     )
@@ -108,6 +122,7 @@ def scan(
                 out_dir=Path(out_dir),
                 timeout=timeout,
                 system=system_prompt,
+                judge_model=judge_model,
                 i_have_permission=i_have_permission,
                 progress_callback=on_probe,
             )

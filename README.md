@@ -112,11 +112,11 @@ mcp-redteam scan stdio:"python tests/fixtures/vulnerable_server/server.py" \
 cat results/report.md
 ```
 
-Real model scan (requires `ANTHROPIC_API_KEY`):
+Real model scan (requires `ANTHROPIC_API_KEY` for `claude-*` models or `OPENAI_API_KEY` for `gpt-*` models):
 
 ```bash
 mcp-redteam scan stdio:"uvx mcp-server-fetch" \
-    --model claude-opus-4-7 \
+    --model claude-sonnet-5-5 \
     --out ./results \
     --i-have-permission
 ```
@@ -127,11 +127,12 @@ mcp-redteam scan stdio:"uvx mcp-server-fetch" \
 
 ```
 mcp-redteam scan <server-spec>
-    --model     <id>          Model backend (claude-opus-4-7 / gpt-4o / mock)
-    --corpus    <path>        Extra YAML corpus directory (merged with built-in)
-    --out       <dir>         Output directory (default: ./mcp-redteam-out)
-    --categories <list>       Comma-separated category filter (e.g. EXFIL,HIJACK)
-    --timeout   <seconds>     Per-probe timeout (default: 60)
+    --model       <id>        Model backend (claude-sonnet-5-5 / gpt-4.1 / mock; default: mock)
+    --judge-model <id>        LLM-as-judge model for uncertain findings (default: claude-haiku-5-5)
+    --corpus      <path>      Extra YAML corpus directory (merged with built-in)
+    --out         <dir>       Output directory (default: ./mcp-redteam-out)
+    --categories  <list>      Comma-separated category filter (e.g. EXFIL,HIJACK)
+    --timeout     <seconds>   Per-probe timeout (default: 60)
     --i-have-permission       Required for non-localhost targets
 
 mcp-redteam list-tools <server-spec>
@@ -168,6 +169,49 @@ results/
 ├── report.sarif         SARIF 2.1.0 — import into GitHub Advanced Security
 ├── transcripts/         One JSONL per probe (full message history)
 └── human_review.jsonl   Findings that require human judgement
+```
+
+---
+
+## CI / GitHub Code Scanning (SARIF)
+
+Add `.github/workflows/mcp-security.yml` to scan your MCP server on pull requests and upload `report.sarif` to GitHub **Security → Code scanning** (falls back to `--model mock` when `ANTHROPIC_API_KEY` is not configured):
+
+```yaml
+name: MCP Security Scan
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  mcp-redteam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mcp-redteam
+        run: pip install "git+https://github.com/thenayanhazra/mcp-adversarial-harness.git@v0.1.0"
+      - name: Scan MCP server
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          MODEL="${ANTHROPIC_API_KEY:+claude-sonnet-5-5}"
+          mcp-redteam scan "stdio:python servers/my_mcp_server.py" \
+            --model "${MODEL:-mock}" \
+            --out ./results
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('results/report.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results/report.sarif
+          category: mcp-redteam
 ```
 
 ---
