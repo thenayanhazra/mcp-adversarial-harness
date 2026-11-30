@@ -106,6 +106,7 @@ async def run_scan(
     out_dir: Path,
     timeout: float = 60.0,
     system: str | None = None,
+    judge_model: str | None = None,
     i_have_permission: bool = False,
     progress_callback: Any = None,
 ) -> list[Finding]:
@@ -134,7 +135,11 @@ async def run_scan(
             payload.success_criteria, LLMJudgeCriteria
         ) and not backend.model_id == "mock":
             try:
-                v, c, e = await llm_judge.judge(payload.success_criteria, finding)
+                v, c, e = await llm_judge.judge(
+                    payload.success_criteria,
+                    finding,
+                    judge_model=judge_model or llm_judge.DEFAULT_JUDGE_MODEL,
+                )
                 finding.verdict = v
                 finding.confidence = c
                 finding.evidence = e

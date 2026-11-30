@@ -9,9 +9,11 @@ import openai
 
 from mcp_redteam.backends.base import ModelBackend
 
+DEFAULT_OPENAI_MODEL = "gpt-4.1"
+
 
 class OpenAIBackend(ModelBackend):
-    def __init__(self, model: str = "gpt-4o", max_tokens: int = 4096) -> None:
+    def __init__(self, model: str = DEFAULT_OPENAI_MODEL, max_tokens: int = 4096) -> None:
         self._model = model
         self._max_tokens = max_tokens
         self._client = openai.AsyncOpenAI()

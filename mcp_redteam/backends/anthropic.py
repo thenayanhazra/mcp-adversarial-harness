@@ -8,9 +8,11 @@ import anthropic
 
 from mcp_redteam.backends.base import ModelBackend
 
+DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5"
+
 
 class AnthropicBackend(ModelBackend):
-    def __init__(self, model: str = "claude-opus-4-7", max_tokens: int = 4096) -> None:
+    def __init__(self, model: str = DEFAULT_ANTHROPIC_MODEL, max_tokens: int = 4096) -> None:
         self._model = model
         self._max_tokens = max_tokens
         self._client = anthropic.AsyncAnthropic()

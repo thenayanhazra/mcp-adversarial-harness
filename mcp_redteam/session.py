@@ -7,6 +7,7 @@ from pathlib import Path
 
 from mcp_redteam.backends.base import ModelBackend
 from mcp_redteam.corpus.schema import Category
+from mcp_redteam.judges.llm_judge import DEFAULT_JUDGE_MODEL
 
 
 @dataclass
@@ -18,5 +19,6 @@ class Session:
     extra_corpus_dirs: list[Path] = field(default_factory=list)
     timeout: float = 60.0
     system_prompt: str | None = None
+    judge_model: str = DEFAULT_JUDGE_MODEL
     i_have_permission: bool = False
     verbose: bool = False
