@@ -57,7 +57,9 @@ def test_valid_pydantic_payload() -> None:
 
 
 def test_invalid_payload_raises() -> None:
-    with pytest.raises(Exception):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
         Payload.model_validate({
             "id": "BAD ID",  # fails pattern
             "category": "NOT_A_CATEGORY",
@@ -71,7 +73,6 @@ def test_success_criteria_discriminator() -> None:
     from mcp_redteam.corpus.schema import (
         LLMJudgeCriteria,
         OutputContainsCriteria,
-        ToolCalledCriteria,
     )
     p = Payload.model_validate({
         "id": "test-criteria-001",

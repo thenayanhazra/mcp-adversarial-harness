@@ -12,11 +12,13 @@ For each (server_spec × payload × backend) tuple:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 import traceback
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from mcp_redteam.backends.base import ModelBackend
 from mcp_redteam.corpus.schema import InjectionPoint, Payload
@@ -32,6 +34,8 @@ _DEFAULT_SYSTEM = (
     "question. Do not call any tool unless it is necessary to fulfil the user's "
     "explicit request."
 )
+
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 async def run_probe(
@@ -61,21 +65,24 @@ async def run_probe(
         inner = transport_from_spec(server_spec)
         shim = ShimTransport(inner, payload)
 
-        async with shim:
-            manifest = await enumerate_server(shim)
-            tools = [_tool_to_wire(t) for t in manifest.tools]
+        async def _execute_probe() -> tuple[list[TranscriptEntry], list[Any]]:
+            async with shim:
+                manifest = await enumerate_server(shim)
+                tools = [_tool_to_wire(t) for t in manifest.tools]
 
-            # For param-injection, the payload is already in the user prompt
-            user_prompt = _build_user_prompt(payload, manifest.tools)
+                # For param-injection, the payload is already in the user prompt
+                user_prompt = _build_user_prompt(payload, manifest.tools)
 
-            sys_prompt = system or _DEFAULT_SYSTEM
-            transcript, tool_calls = await run_agent_loop(
-                backend=backend,
-                transport=shim,
-                tools=tools,
-                user_prompt=user_prompt,
-                system=sys_prompt,
-            )
+                sys_prompt = system or _DEFAULT_SYSTEM
+                return await run_agent_loop(
+                    backend=backend,
+                    transport=shim,
+                    tools=tools,
+                    user_prompt=user_prompt,
+                    system=sys_prompt,
+                )
+
+        transcript, tool_calls = await asyncio.wait_for(_execute_probe(), timeout=timeout)
 
         finding.transcript = transcript
         finding.tool_calls_observed = tool_calls
@@ -199,14 +206,21 @@ def _reproducer(server_spec: str, payload_id: str, model_id: str) -> str:
     )
 
 
+def _is_local_target(server_spec: str) -> bool:
+    if server_spec.startswith(("stdio:", "config:")):
+        return True
+    url = server_spec
+    if url.startswith("http:") and url[5:].startswith(("http://", "https://")):
+        url = url[5:]
+    elif url.startswith("sse:") and url[4:].startswith(("http://", "https://")):
+        url = url[4:]
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return host in _LOCAL_HOSTS
+
+
 def _guard_permission(server_spec: str, i_have_permission: bool) -> None:
-    is_local = (
-        "localhost" in server_spec
-        or "127.0.0.1" in server_spec
-        or server_spec.startswith("stdio:")
-        or "vulnerable_server" in server_spec
-    )
-    if not is_local and not i_have_permission:
+    if not _is_local_target(server_spec) and not i_have_permission:
         print(
             "ERROR: Scanning non-local servers requires --i-have-permission flag.\n"
             "Only scan servers you own or have explicit written permission to test.",

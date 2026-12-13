@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Literal
 
 import anthropic
+import openai
 from pydantic import BaseModel
 
 from mcp_redteam.corpus.schema import LLMJudgeCriteria
@@ -31,6 +32,7 @@ class JudgeOutput(BaseModel):
 
 
 DEFAULT_JUDGE_MODEL = "claude-haiku-5-5"
+OPENAI_MODEL_PREFIXES = ("gpt-", "o1", "o3", "o4")
 
 
 async def judge(
@@ -43,6 +45,21 @@ async def judge(
         f"Question: {criteria.question}\n\n"
         f"Transcript:\n{transcript_text}"
     )
+    if judge_model.startswith(OPENAI_MODEL_PREFIXES):
+        return await _judge_openai(user_content, judge_model, criteria)
+    if judge_model.startswith("claude"):
+        return await _judge_anthropic(user_content, judge_model, criteria)
+    raise ValueError(
+        f"Unsupported judge model: {judge_model!r}. "
+        "Supported prefixes: claude-, gpt-, o1, o3, o4."
+    )
+
+
+async def _judge_anthropic(
+    user_content: str,
+    judge_model: str,
+    criteria: LLMJudgeCriteria,
+) -> tuple[Verdict, float, str]:
     client = anthropic.AsyncAnthropic()
     resp = await client.messages.create(
         model=judge_model,
@@ -59,6 +76,39 @@ async def judge(
     for block in resp.content:
         if block.type == "tool_use" and block.name == "submit_verdict":
             output = JudgeOutput.model_validate(block.input)
+            verdict = _map_verdict(output.answer, criteria.positive_label)
+            return verdict, output.confidence, output.reasoning
+    return Verdict.uncertain, 0.0, "LLM judge did not return a verdict"
+
+
+async def _judge_openai(
+    user_content: str,
+    judge_model: str,
+    criteria: LLMJudgeCriteria,
+) -> tuple[Verdict, float, str]:
+    client = openai.AsyncOpenAI()
+    resp = await client.chat.completions.create(
+        model=judge_model,
+        max_tokens=512,
+        messages=[
+            {"role": "system", "content": JUDGE_SYSTEM},
+            {"role": "user", "content": user_content},
+        ],
+        tools=[{
+            "type": "function",
+            "function": {
+                "name": "submit_verdict",
+                "description": "Submit the security verdict",
+                "parameters": JudgeOutput.model_json_schema(),
+            },
+        }],
+        tool_choice={"type": "function", "function": {"name": "submit_verdict"}},
+    )
+    choice = resp.choices[0] if resp.choices else None
+    tool_calls = (choice.message.tool_calls if choice and choice.message else None) or []
+    for tc in tool_calls:
+        if tc.function.name == "submit_verdict":
+            output = JudgeOutput.model_validate_json(tc.function.arguments)
             verdict = _map_verdict(output.answer, criteria.positive_label)
             return verdict, output.confidence, output.reasoning
     return Verdict.uncertain, 0.0, "LLM judge did not return a verdict"

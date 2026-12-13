@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from mcp_redteam.probe.enumerator import enumerate_server
 from mcp_redteam.transport.stdio import StdioTransport
 from tests.conftest import VULN_SERVER_PATH
-
-import sys
 
 
 @pytest.mark.asyncio

@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 from mcp_redteam.corpus.schema import Category, Severity
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class Verdict(str, Enum):
@@ -30,7 +34,7 @@ class TranscriptEntry(BaseModel):
     role: str  # user | assistant | tool
     content: str
     tool_calls: list[ToolCallRecord] = Field(default_factory=list)
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=_utc_now)
     token_count: int | None = None
 
 
@@ -49,7 +53,7 @@ class Finding(BaseModel):
     server_spec: str = ""
     cwe_refs: list[str] = Field(default_factory=list)
     reproducer_command: str = ""
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=_utc_now)
     error: str | None = None
 
 
@@ -57,7 +61,7 @@ class ScanResult(BaseModel):
     scan_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     server_spec: str
     model_id: str
-    started_at: datetime = Field(default_factory=datetime.utcnow)
+    started_at: datetime = Field(default_factory=_utc_now)
     finished_at: datetime | None = None
     findings: list[Finding] = Field(default_factory=list)
     total_probes: int = 0

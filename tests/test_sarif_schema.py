@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 import tempfile
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from mcp_redteam.corpus.schema import Category, InjectionPoint, Payload, Severity
+from mcp_redteam.corpus.schema import Category, Severity
 from mcp_redteam.report.models import Finding, ScanResult, ToolCallRecord, Verdict
 from mcp_redteam.report.sarif import write_sarif
 
@@ -42,7 +42,7 @@ def _sample_scan_result() -> ScanResult:
         model_id="mock",
         findings=[_sample_finding()],
         total_probes=1,
-        finished_at=datetime.utcnow(),
+        finished_at=datetime.now(UTC),
     )
 
 
@@ -79,6 +79,9 @@ def test_sarif_structure() -> None:
     assert r["level"] == "error"  # critical → error
     assert "locations" in r
     assert "fingerprints" in r
+    uri = r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    assert uri.startswith("mcp-servers/")
+    assert ":" not in uri and " " not in uri
 
 
 def test_sarif_schema_validation() -> None:
@@ -112,7 +115,7 @@ def test_sarif_no_findings_is_valid() -> None:
         model_id="mock",
         findings=[],
         total_probes=0,
-        finished_at=datetime.utcnow(),
+        finished_at=datetime.now(UTC),
     )
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "report.sarif"

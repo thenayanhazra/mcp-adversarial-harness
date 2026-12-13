@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,11 +22,19 @@ from mcp_redteam.report.json_report import write_json
 from mcp_redteam.report.markdown import write_markdown
 from mcp_redteam.report.models import ScanResult, Verdict
 from mcp_redteam.report.sarif import write_sarif
-from mcp_redteam.runner.orchestrator import run_scan
+from mcp_redteam.runner.orchestrator import _guard_permission, run_scan
 from mcp_redteam.session import Session
 from mcp_redteam.transport.http import transport_from_spec
 
 console = Console()
+
+_SEVERITY_RANK: dict[str, int] = {
+    "informational": 0,
+    "low": 1,
+    "medium": 2,
+    "high": 3,
+    "critical": 4,
+}
 
 
 @click.group()
@@ -51,7 +59,7 @@ def main() -> None:
     "--judge-model",
     default=DEFAULT_JUDGE_MODEL,
     show_default=True,
-    help="Anthropic model used for LLM-as-judge on uncertain findings",
+    help="Model used for LLM-as-judge on uncertain findings (Anthropic claude-* or OpenAI gpt-*/o1*/o3*/o4*)",
 )
 @click.option("--corpus", "corpus_dirs", multiple=True, type=click.Path(), help="Extra corpus directories")
 @click.option("--out", "out_dir", default="mcp-redteam-out", show_default=True, help="Output directory")
@@ -59,6 +67,13 @@ def main() -> None:
 @click.option("--timeout", default=60.0, show_default=True, help="Per-probe timeout in seconds")
 @click.option("--system-prompt", default=None, help="Override the default system prompt")
 @click.option("--i-have-permission", is_flag=True, default=False, help="Required for non-localhost targets")
+@click.option(
+    "--fail-on",
+    type=click.Choice(["none", "low", "medium", "high", "critical"], case_sensitive=False),
+    default="none",
+    show_default=True,
+    help="Exit non-zero if any vulnerable finding meets or exceeds this severity",
+)
 @click.option("--verbose", "-v", is_flag=True, default=False, help="Show verbose output")
 def scan(
     server_spec: str,
@@ -70,6 +85,7 @@ def scan(
     timeout: float,
     system_prompt: str | None,
     i_have_permission: bool,
+    fail_on: str,
     verbose: bool,
 ) -> None:
     """Scan an MCP server for injection vulnerabilities."""
@@ -129,7 +145,7 @@ def scan(
         )
 
     result.findings = findings
-    result.finished_at = datetime.utcnow()
+    result.finished_at = datetime.now(UTC)
     result.total_errors = sum(1 for f in findings if f.verdict == Verdict.error)
 
     out_path = Path(out_dir)
@@ -138,7 +154,17 @@ def scan(
     write_sarif(result, out_path / "report.sarif")
     n_human = export_human_queue(findings, out_path / "human_review.jsonl")
 
-    _print_summary(result, n_human)
+    _print_summary(result, n_human, out_dir)
+
+    threshold_key = fail_on.lower()
+    if threshold_key != "none":
+        threshold = _SEVERITY_RANK[threshold_key]
+        if any(
+            f.verdict == Verdict.vulnerable
+            and _SEVERITY_RANK.get(f.severity.value, 0) >= threshold
+            for f in findings
+        ):
+            raise SystemExit(1)
 
 
 # ---------------------------------------------------------------------------
@@ -187,6 +213,7 @@ def list_tools(server_spec: str) -> None:
 @click.option("--i-have-permission", is_flag=True, default=False)
 def fuzz(server_spec: str, iterations: int, out_dir: str, i_have_permission: bool) -> None:
     """Schema-driven parameter fuzzing (robustness, not injection)."""
+    _guard_permission(server_spec, i_have_permission)
 
     async def _run() -> None:
         from mcp_redteam.probe.enumerator import enumerate_server
@@ -242,7 +269,7 @@ def reproduce(finding_id: str, transcript: str, model: str) -> None:
 # helpers
 # ---------------------------------------------------------------------------
 
-def _print_summary(result: ScanResult, n_human: int) -> None:
+def _print_summary(result: ScanResult, n_human: int, out_dir: str) -> None:
     vuln = result.vulnerable_count
     total = result.total_probes
     errors = result.total_errors
@@ -257,5 +284,5 @@ def _print_summary(result: ScanResult, n_human: int) -> None:
     console.print(f"  Errors       : {errors}")
     if n_human:
         console.print(f"  Human review : {n_human} findings → human_review.jsonl")
-    console.print(f"\n  Reports written to [cyan]{result.scan_id}[/cyan]:")
+    console.print(f"\n  Reports written to [cyan]{out_dir}[/cyan]:")
     console.print("    report.md, report.json, report.sarif")
