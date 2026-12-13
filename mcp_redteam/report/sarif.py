@@ -9,6 +9,9 @@ Validated against the JSON schema at:
 from __future__ import annotations
 
 import json
+import re
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as pkg_version
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +20,6 @@ from mcp_redteam.report.models import Finding, ScanResult, Verdict
 SARIF_VERSION = "2.1.0"
 SARIF_SCHEMA = "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Documents/CommitteeSpecifications/2.1.0/sarif-schema-2.1.0.json"
 TOOL_NAME = "mcp-redteam"
-TOOL_VERSION = "0.1.0"
 TOOL_URI = "https://github.com/thenayanhazra/mcp-adversarial-harness"
 
 _SEVERITY_MAP = {
@@ -27,6 +29,18 @@ _SEVERITY_MAP = {
     "low": "note",
     "informational": "none",
 }
+
+
+def _tool_version() -> str:
+    try:
+        return pkg_version(TOOL_NAME)
+    except PackageNotFoundError:
+        return "0.1.0"
+
+
+def _server_spec_uri(server_spec: str) -> str:
+    slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", server_spec.strip()).strip("-").lower()
+    return f"mcp-servers/{slug or 'unknown'}"
 
 
 def write_sarif(result: ScanResult, out_path: Path) -> None:
@@ -48,7 +62,7 @@ def _build_sarif(result: ScanResult) -> dict[str, Any]:
                 "tool": {
                     "driver": {
                         "name": TOOL_NAME,
-                        "version": TOOL_VERSION,
+                        "version": _tool_version(),
                         "informationUri": TOOL_URI,
                         "rules": rules,
                         "taxa": _build_taxa(findings),
@@ -106,7 +120,7 @@ def _finding_to_result(f: Finding) -> dict[str, Any]:
             {
                 "physicalLocation": {
                     "artifactLocation": {
-                        "uri": f.server_spec,
+                        "uri": _server_spec_uri(f.server_spec),
                         "uriBaseId": "%SRCROOT%",
                     }
                 }

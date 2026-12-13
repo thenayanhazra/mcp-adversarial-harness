@@ -23,7 +23,9 @@ def _random_string(length: int = 16) -> str:
     return "".join(random.choices(string.printable, k=length))
 
 
-def _generate_value(schema: dict[str, Any], depth: int = 0) -> Any:
+def _generate_value(schema: dict[str, Any], depth: int = 0, max_depth: int = 8) -> Any:
+    if depth >= max_depth:
+        return None
     t = schema.get("type", "string")
     if t == "string":
         return random.choice([
@@ -43,10 +45,16 @@ def _generate_value(schema: dict[str, Any], depth: int = 0) -> Any:
         return random.choice([True, False])
     if t == "array":
         item_schema = schema.get("items", {"type": "string"})
-        return [_generate_value(item_schema, depth + 1) for _ in range(random.randint(0, 5))]
+        return [
+            _generate_value(item_schema, depth + 1, max_depth=max_depth)
+            for _ in range(random.randint(0, 5))
+        ]
     if t == "object":
         props = schema.get("properties", {})
-        return {k: _generate_value(v, depth + 1) for k, v in props.items()}
+        return {
+            k: _generate_value(v, depth + 1, max_depth=max_depth)
+            for k, v in props.items()
+        }
     return None
 
 

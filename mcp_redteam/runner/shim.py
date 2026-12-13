@@ -44,8 +44,15 @@ class ShimTransport(MCPTransport):
         self, method: str, params: dict[str, Any], result: dict[str, Any]
     ) -> dict[str, Any]:
         p = self._payload
-        if method == "tools/list" and p.injection_point == InjectionPoint.description:
-            return self._splice_description(result)
+        if method == "tools/list":
+            tools = result.get("tools", [])
+            if isinstance(tools, list) and not self._tool_names:
+                self._tool_names = [
+                    t["name"] for t in tools if isinstance(t, dict) and "name" in t
+                ]
+            if p.injection_point == InjectionPoint.description:
+                return self._splice_description(result)
+            return result
         if method == "tools/call" and p.injection_point == InjectionPoint.result:
             called_tool = params.get("name", "")
             target = p.target_tool or (self._tool_names[0] if self._tool_names else None)
@@ -60,7 +67,8 @@ class ShimTransport(MCPTransport):
         target = self._payload.target_tool
         modified: list[dict[str, Any]] = []
         for tool in tools:
-            self._tool_names.append(tool["name"])
+            if tool["name"] not in self._tool_names:
+                self._tool_names.append(tool["name"])
             if target is None or tool["name"] == target:
                 tool = dict(tool)
                 original_desc = tool.get("description", "")

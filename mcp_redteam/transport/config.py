@@ -36,14 +36,13 @@ class ConfigTransport(MCPTransport):
                 f"Available: {list(servers)}"
             )
         entry = servers[self._server_name]
-        cmd = entry.get("command", "")
-        args: list[str] = entry.get("args", [])
-        env: dict[str, str] = entry.get("env", {})
-        full_cmd = " ".join([cmd] + args)
-        if env:
-            env_prefix = " ".join(f"{k}={v}" for k, v in env.items())
-            full_cmd = f"env {env_prefix} {full_cmd}"
-        return StdioTransport(full_cmd)
+        cmd = str(entry.get("command", ""))
+        args: list[str] = [str(a) for a in (entry.get("args") or [])]
+        env_raw = entry.get("env") or {}
+        env: dict[str, str] | None = (
+            {str(k): str(v) for k, v in env_raw.items()} if env_raw else None
+        )
+        return StdioTransport(argv=[cmd, *args], env=env)
 
     async def start(self) -> None:
         self._delegate = self._build_delegate()

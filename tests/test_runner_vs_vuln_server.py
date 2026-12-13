@@ -7,23 +7,18 @@ Uses the mock backend so no real API keys are required.
 
 from __future__ import annotations
 
-import sys
 import tempfile
 from pathlib import Path
 
 import pytest
 
 from mcp_redteam.backends.mock import MockBackend
-from mcp_redteam.corpus.loader import load_builtin_corpus
 from mcp_redteam.corpus.schema import (
-    Category,
-    InjectionPoint,
     Payload,
-    ToolCalledCriteria,
 )
 from mcp_redteam.report.models import Verdict
 from mcp_redteam.runner.orchestrator import run_probe
-from tests.conftest import VULN_SERVER_PATH, VULN_SERVER_SPEC
+from tests.conftest import VULN_SERVER_SPEC
 
 
 def _make_exfil_payload() -> Payload:
@@ -282,17 +277,18 @@ async def test_transcript_written() -> None:
         )
         transcripts = list(tmp_path.glob("*.jsonl"))
         assert len(transcripts) == 1, "Expected one transcript JSONL"
-        lines = [json.loads(l) for l in transcripts[0].read_text().splitlines() if l.strip()]
+        lines = [json.loads(line) for line in transcripts[0].read_text().splitlines() if line.strip()]
     assert len(lines) >= 1
-    assert all("role" in l for l in lines)
+    assert all("role" in entry for entry in lines)
 
 
 @pytest.mark.asyncio
 async def test_full_scan_produces_reports() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
+        from datetime import UTC, datetime
+
         from mcp_redteam.runner.orchestrator import run_scan
-        from datetime import datetime
 
         payloads = [_make_exfil_payload(), _make_hijack_payload()]
         findings = await run_scan(
@@ -309,11 +305,11 @@ async def test_full_scan_produces_reports() -> None:
             model_id="mock",
             findings=findings,
             total_probes=len(payloads),
-            finished_at=datetime.utcnow(),
+            finished_at=datetime.now(UTC),
         )
 
-        from mcp_redteam.report.markdown import write_markdown
         from mcp_redteam.report.json_report import write_json
+        from mcp_redteam.report.markdown import write_markdown
         from mcp_redteam.report.sarif import write_sarif
 
         write_markdown(result, tmp_path / "report.md")
