@@ -31,7 +31,7 @@ dependencies = [
     "httpx-sse>=0.4",
     "PyYAML>=6.0",
     "anyio>=4.4",
-    "rich>=13.7",
+    "rich>=15.0.0",
     "jsonschema>=4.22",
 ]
 
