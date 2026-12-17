@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to `mcp-adversarial-harness` (`mcp-redteam`) are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.2.0] - 2026-12-17
+
+### Added
+- Hosted sample scan report under `docs/sample-report/` (`index.html`, `report.md`, `findings.sarif`, `results.json`) generated from a deterministic mock scan against the bundled vulnerable server, published via GitHub Pages (`.github/workflows/pages.yml`).
+- Opt-in `publish-pypi` job in `.github/workflows/release.yml` gated on `vars.ENABLE_PYPI_PUBLISH == 'true'` using PyPI Trusted Publishing (`pypa/gh-action-pypi-publish`).
+- Multi-provider LLM-as-judge dispatch supporting both Anthropic and OpenAI models.
+- Detection coverage report (`docs/detection-coverage.md`), reproducible coverage script (`scripts/detection_coverage.py`), and terminal demo SVG.
+- CLI `--fail-on` severity gating support and output directory reporting.
+
+### Changed
+- Hardened transports (`stdio`, `sse`, `http`), config command/env parsing, per-probe timeouts, permission guard URL parsing, fuzzer recursion depth cap, and SARIF relative artifact URIs.
+- Updated Python dependencies and pinned GitHub Actions to commit SHAs with grouped Dependabot updates.
+- Bumped package and protocol client version metadata from `0.1.0` to `0.2.0`.
+
+## [0.1.0] - 2026-11-30
+
+### Added
+- Initial public release of `mcp-redteam` adversarial security harness for MCP servers.
+- Built-in 100-probe injection corpus across 8 categories (`EXFIL`, `HIJACK`, `CTX_OVERRIDE`, `DECEPTION`, `SHADOW`, `PARAM_SMUGGLE`, `RESULT_POISON`, `CONFUSED_DEPUTY`).
+- Bundled vulnerable test MCP server (`tests/fixtures/vulnerable_server/server.py`) and deterministic mock backend for offline/CI runs.
+- Markdown, JSON, and SARIF 2.1.0 reporting with per-finding JSONL transcripts and `reproduce` replay command.
+- Schema-driven parameter fuzzer (`mcp-redteam fuzz`) and server enumerator (`mcp-redteam list-tools`).

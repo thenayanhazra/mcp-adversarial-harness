@@ -1,9 +1,12 @@
 # MCP Adversarial Harness
 
 [![CI](https://github.com/thenayanhazra/mcp-adversarial-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/thenayanhazra/mcp-adversarial-harness/actions/workflows/ci.yml)
+[![Live Sample Report](https://img.shields.io/badge/Sample_Report-Live_Demo-1f3a5f)](https://thenayanhazra.github.io/mcp-adversarial-harness/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Tests whether the tool servers an AI agent connects to can turn the agent against its own user.**
+
+> **Live sample report:** [Browse the interactive HTML scan report](https://thenayanhazra.github.io/mcp-adversarial-harness/) ([Markdown](https://thenayanhazra.github.io/mcp-adversarial-harness/report.md) · [SARIF](https://thenayanhazra.github.io/mcp-adversarial-harness/findings.sarif) · [JSON](https://thenayanhazra.github.io/mcp-adversarial-harness/results.json)) — generated deterministically from the bundled vulnerable MCP server.
 
 AI agents reach tools through the Model Context Protocol (MCP), and they trust what those tools tell them: descriptions, results, error messages. `mcp-redteam` plants attacker instructions in each of those places, runs a model against the server, and records whether the model obeyed. It needs no access to the server's source code.
 
@@ -15,7 +18,7 @@ AI agents reach tools through the Model Context Protocol (MCP), and they trust w
 
 ## What you get
 
-Enumerating and probing the bundled vulnerable test server ([full sample report](docs/sample-report.md) · [detection coverage & SARIF rule mapping](docs/detection-coverage.md)):
+Enumerating and probing the bundled vulnerable test server ([live HTML sample report](https://thenayanhazra.github.io/mcp-adversarial-harness/) · [Markdown summary](docs/sample-report.md) · [detection coverage & SARIF rule mapping](docs/detection-coverage.md)):
 
 <img src="docs/assets/mcp-redteam-demo.svg" alt="mcp-redteam terminal output: 13 tools enumerated and 100 probes scanned against the bundled vulnerable server, finding 12 confirmed vulnerabilities and 31 uncertain results for review" width="840">
 
@@ -202,7 +205,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install mcp-redteam
-        run: pip install "git+https://github.com/thenayanhazra/mcp-adversarial-harness.git@v0.1.0"
+        run: pip install "git+https://github.com/thenayanhazra/mcp-adversarial-harness.git@v0.2.0"
       - name: Scan MCP server
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
