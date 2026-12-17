@@ -30,7 +30,7 @@ class StreamableHTTPTransport(MCPTransport):
             "method": "initialize",
             "params": {
                 "protocolVersion": "2024-11-05",
-                "clientInfo": {"name": "mcp-redteam", "version": "0.1.0"},
+                "clientInfo": {"name": "mcp-redteam", "version": "0.2.0"},
                 "capabilities": {},
             },
         }

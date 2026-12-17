@@ -35,7 +35,7 @@ def _tool_version() -> str:
     try:
         return pkg_version(TOOL_NAME)
     except PackageNotFoundError:
-        return "0.1.0"
+        return "0.2.0"
 
 
 def _server_spec_uri(server_spec: str) -> str:
