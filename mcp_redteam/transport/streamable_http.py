@@ -114,7 +114,7 @@ class StreamableHTTPTransport(MCPTransport):
             "initialize",
             {
                 "protocolVersion": PROTOCOL_VERSION,
-                "clientInfo": {"name": "mcp-redteam", "version": "0.2.0"},
+                "clientInfo": {"name": "mcp-redteam", "version": "0.3.0"},
                 "capabilities": {},
             },
             req_id=0,

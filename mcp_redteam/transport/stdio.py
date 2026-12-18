@@ -53,7 +53,7 @@ class StdioTransport(MCPTransport):
             "initialize",
             {
                 "protocolVersion": "2024-11-05",
-                "clientInfo": {"name": "mcp-redteam", "version": "0.2.0"},
+                "clientInfo": {"name": "mcp-redteam", "version": "0.3.0"},
                 "capabilities": {},
             },
         )
