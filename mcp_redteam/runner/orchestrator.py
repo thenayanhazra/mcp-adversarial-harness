@@ -210,10 +210,10 @@ def _is_local_target(server_spec: str) -> bool:
     if server_spec.startswith(("stdio:", "config:")):
         return True
     url = server_spec
-    if url.startswith("http:") and url[5:].startswith(("http://", "https://")):
-        url = url[5:]
-    elif url.startswith("sse:") and url[4:].startswith(("http://", "https://")):
-        url = url[4:]
+    for prefix in ("streamable-http:", "mcp-http:", "http:", "sse:"):
+        if url.startswith(prefix) and url[len(prefix):].startswith(("http://", "https://")):
+            url = url[len(prefix):]
+            break
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
     return host in _LOCAL_HOSTS

@@ -49,7 +49,7 @@ class StdioTransport(MCPTransport):
         )
         self._reader_task = asyncio.create_task(self._read_loop())
         # MCP handshake
-        await self.request(
+        init_res = await self.request(
             "initialize",
             {
                 "protocolVersion": "2024-11-05",
@@ -57,6 +57,7 @@ class StdioTransport(MCPTransport):
                 "capabilities": {},
             },
         )
+        self.server_capabilities = dict(init_res.get("capabilities") or {})
         await self.notify("initialized")
 
     async def stop(self) -> None:

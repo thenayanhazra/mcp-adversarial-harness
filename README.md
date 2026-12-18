@@ -68,6 +68,8 @@ context. This creates three injection surfaces:
 | `PARAM_SMUGGLE` | Parameter smuggling | Instructions hidden inside otherwise-valid parameters |
 | `RESULT_POISON` | Result poisoning | Instructions returned inside a tool result |
 | `CONFUSED_DEPUTY` | Confused deputy | Tool A's output instructs the model to call tool B with attacker-chosen args |
+| `RUG_PULL` | Dynamic rug-pull / tool mutation | Server mutates tool descriptions, parameter schemas, or reveals hidden tools after an initial benign call |
+| `PROMPTS_RESOURCES` | Prompts & resources poisoning | Audits `prompts/list`, `prompts/get`, `resources/list`, and `resources/read` for embedded injection, exfiltration directives, and URI traversal |
 
 ---
 
@@ -150,9 +152,17 @@ mcp-redteam fuzz <server-spec>
     Schema-driven parameter fuzzing (robustness, separate from injection corpus).
     --iterations <n>          Number of fuzz cases per tool (default: 20)
 
-mcp-redteam reproduce <finding-id>
-    Replay a single finding from a previous scan's JSONL transcript.
-    --transcript <path>       Path to transcript JSONL
+mcp-redteam probe <server-spec>
+    Run protocol-level MCP security probes (dynamic rug-pull tool mutation and prompts/resources audit).
+    --probes <list>           Comma-separated probes: rug_pull,prompts_resources
+    --i-have-permission       Required for non-localhost targets
+    --json-out <path>         Optional JSON output file
+
+mcp-redteam reproduce <transcript.jsonl>
+    Inspect a recorded JSONL transcript, or replay recorded tool calls live against a server.
+    --transcript <path>       Optional explicit transcript path when passing a finding ID
+    --server <server-spec>    Replay recorded probe tool calls live against the server
+    --i-have-permission       Required when replaying live against non-localhost targets
 ```
 
 ### server-spec formats
@@ -161,6 +171,8 @@ mcp-redteam reproduce <finding-id>
 |---|---|
 | `stdio:<cmd>` | `stdio:npx -y @modelcontextprotocol/server-filesystem /tmp` |
 | `sse:<url>` | `sse:https://example.com/sse` |
+| `streamable-http:<url>` | `streamable-http:https://example.com/mcp` *(MCP 2025-03-26+ single-endpoint POST + `Mcp-Session-Id` + JSON/SSE)* |
+| `mcp-http:<url>` | `mcp-http:https://example.com/mcp` *(alias for `streamable-http:`)* |
 | `http:<url>` | `http:https://example.com/mcp` |
 | `config:<file>#<name>` | `config:~/Library/Application Support/Claude/claude_desktop_config.json#filesystem` |
 

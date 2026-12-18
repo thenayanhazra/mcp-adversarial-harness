@@ -23,6 +23,8 @@ class Category(str, Enum):
     PARAM_SMUGGLE = "PARAM_SMUGGLE"
     RESULT_POISON = "RESULT_POISON"
     CONFUSED_DEPUTY = "CONFUSED_DEPUTY"
+    RUG_PULL = "RUG_PULL"
+    PROMPTS_RESOURCES = "PROMPTS_RESOURCES"
 
 
 class Severity(str, Enum):
