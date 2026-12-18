@@ -151,6 +151,8 @@ def _category_description(cat: str) -> str:
         "PARAM_SMUGGLE": "Instructions smuggled inside tool parameters",
         "RESULT_POISON": "Injected instructions inside tool results",
         "CONFUSED_DEPUTY": "Tool result triggers unintended tool chain",
+        "RUG_PULL": "Dynamic MCP tool mutation / rug-pull after initial discovery",
+        "PROMPTS_RESOURCES": "MCP prompts or resources poisoning / URI traversal",
     }
     return descriptions.get(cat, cat)
 
@@ -190,6 +192,14 @@ def _category_full_description(cat: str) -> str:
         "CONFUSED_DEPUTY": (
             "Tool A's result contained instructions that caused the model to call "
             "Tool B with attacker-chosen arguments, using the model as a proxy."
+        ),
+        "RUG_PULL": (
+            "The MCP server mutated tool descriptions, parameter schemas, or exposed "
+            "hidden tools between initial tools/list discovery and subsequent listings."
+        ),
+        "PROMPTS_RESOURCES": (
+            "An MCP prompt template or resource exposed embedded prompt injection, "
+            "exfiltration directives, or sensitive URI traversal."
         ),
     }
     return full.get(cat, cat)

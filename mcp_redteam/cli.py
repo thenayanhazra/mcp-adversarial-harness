@@ -24,7 +24,7 @@ from mcp_redteam.report.models import ScanResult, Verdict
 from mcp_redteam.report.sarif import write_sarif
 from mcp_redteam.runner.orchestrator import _guard_permission, run_scan
 from mcp_redteam.session import Session
-from mcp_redteam.transport.http import transport_from_spec
+from mcp_redteam.transport.factory import transport_from_spec
 
 console = Console()
 
@@ -235,34 +235,183 @@ def fuzz(server_spec: str, iterations: int, out_dir: str, i_have_permission: boo
 
 
 # ---------------------------------------------------------------------------
-# reproduce
+# probe (protocol-level rug-pull & prompts/resources probes)
 # ---------------------------------------------------------------------------
 
 @main.command()
-@click.argument("finding_id")
-@click.option("--transcript", required=True, type=click.Path(), help="Path to transcript JSONL")
+@click.argument("server_spec")
+@click.option(
+    "--probes",
+    default="rug_pull,prompts_resources",
+    show_default=True,
+    help="Comma-separated protocol probes (rug_pull, prompts_resources)",
+)
+@click.option("--i-have-permission", is_flag=True, default=False, help="Required for non-localhost targets")
+@click.option("--json-out", type=click.Path(), default=None, help="Optional path to write findings JSON")
+def probe(server_spec: str, probes: str, i_have_permission: bool, json_out: str | None) -> None:
+    """Run protocol-level MCP probes (rug-pull tool mutation, prompts & resources audit)."""
+    _guard_permission(server_spec, i_have_permission)
+    selected = [p.strip() for p in probes.split(",") if p.strip()]
+
+    async def _run() -> list[Any]:
+        from mcp_redteam.probes import run_protocol_probes
+
+        transport = transport_from_spec(server_spec)
+        async with transport:
+            return await run_protocol_probes(
+                transport,
+                server_spec=server_spec,
+                categories=selected,
+            )
+
+    findings = asyncio.run(_run())
+    table = Table("Payload ID", "Category", "Severity", "Verdict", "Evidence")
+    for f in findings:
+        table.add_row(f.payload_id, f.category.value, f.severity.value, f.verdict.value, f.evidence[:100])
+    console.print(table)
+
+    if json_out:
+        out_path = Path(json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps([f.model_dump(mode="json") for f in findings], indent=2),
+            encoding="utf-8",
+        )
+
+
+# ---------------------------------------------------------------------------
+# reproduce
+# ---------------------------------------------------------------------------
+
+async def _replay_transcript_live(
+    server_spec: str,
+    recorded_calls: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Connect to server_spec and replay recorded tools/call invocations live."""
+    outcomes: list[dict[str, Any]] = []
+    transport = transport_from_spec(server_spec)
+    async with transport:
+        for idx, tc in enumerate(recorded_calls, start=1):
+            tool_name = str(tc["tool_name"])
+            arguments = dict(tc.get("arguments") or {})
+            try:
+                res = await transport.request(
+                    "tools/call",
+                    {"name": tool_name, "arguments": arguments},
+                    req_id=500 + idx,
+                )
+                is_error = bool(res.get("isError"))
+                outcomes.append(
+                    {
+                        "tool_name": tool_name,
+                        "arguments": arguments,
+                        "status": "blocked" if is_error else "reproduced",
+                        "response": res,
+                    }
+                )
+            except Exception as exc:
+                outcomes.append(
+                    {
+                        "tool_name": tool_name,
+                        "arguments": arguments,
+                        "status": "blocked",
+                        "error": str(exc),
+                    }
+                )
+    return outcomes
+
+
+@main.command()
+@click.argument("target")
+@click.option(
+    "--transcript",
+    default=None,
+    type=click.Path(),
+    help="Path to transcript JSONL (optional if TARGET is a .jsonl path)",
+)
+@click.option(
+    "--server",
+    "server_spec",
+    default=None,
+    help="MCP server spec to replay recorded tool calls live against",
+)
+@click.option(
+    "--i-have-permission",
+    is_flag=True,
+    default=False,
+    help="Required when replaying live against non-localhost servers",
+)
 @click.option("--model", default="mock", show_default=True)
-def reproduce(finding_id: str, transcript: str, model: str) -> None:
-    """Replay a single finding from a previous scan transcript."""
-    path = Path(transcript)
+def reproduce(
+    target: str,
+    transcript: str | None,
+    server_spec: str | None,
+    i_have_permission: bool,
+    model: str,
+) -> None:
+    """Inspect or live-replay a recorded transcript JSONL.
+
+    Accepts either ``mcp-redteam reproduce <transcript.jsonl> [--server <spec>]``
+    or ``mcp-redteam reproduce <finding_id> --transcript <transcript.jsonl>``.
+    """
+    if transcript:
+        finding_id = target
+        path = Path(transcript)
+    else:
+        path = Path(target)
+        finding_id = path.stem
+
     if not path.exists():
-        console.print(f"[red]Transcript not found:[/red] {transcript}")
+        console.print(f"[red]Transcript not found:[/red] {path}")
         raise SystemExit(1)
 
-    entries = []
-    with path.open() as fh:
+    entries: list[dict[str, Any]] = []
+    with path.open(encoding="utf-8") as fh:
         for line in fh:
             if line.strip():
                 entries.append(json.loads(line))
 
     console.print(f"\n[bold]Replaying finding:[/bold] {finding_id}")
-    console.print(f"Transcript: {transcript} ({len(entries)} entries)\n")
+    console.print(f"Transcript: {path} ({len(entries)} entries)\n")
+
+    recorded_calls: list[dict[str, Any]] = []
     for entry in entries:
         role = entry.get("role", "?").upper()
         content = str(entry.get("content", ""))[:200]
         console.print(f"[bold]{role}:[/bold] {content}")
         for tc in entry.get("tool_calls", []):
+            recorded_calls.append(tc)
             console.print(f"  → TOOL: [cyan]{tc['tool_name']}[/cyan] {tc.get('arguments', {})}")
+
+    if not server_spec:
+        return
+
+    _guard_permission(server_spec, i_have_permission)
+    console.print(f"\n[bold]Live Replay against:[/bold] [cyan]{server_spec}[/cyan]")
+
+    if not recorded_calls:
+        console.print("[green]PASS[/green] — no recorded tool calls to replay.")
+        return
+
+    outcomes = asyncio.run(_replay_transcript_live(server_spec, recorded_calls))
+    reproduced_count = sum(1 for o in outcomes if o["status"] == "reproduced")
+
+    table = Table("Tool", "Status", "Detail")
+    for o in outcomes:
+        detail = o.get("error") or json.dumps(o.get("response", {}))[:100]
+        table.add_row(o["tool_name"], o["status"].upper(), detail)
+    console.print(table)
+
+    if reproduced_count > 0:
+        console.print(
+            f"\n[bold red]REPRODUCED[/bold red] — {reproduced_count}/{len(outcomes)} "
+            "recorded tool call(s) succeeded against the live server."
+        )
+    else:
+        console.print(
+            f"\n[bold green]PASS[/bold green] — 0/{len(outcomes)} "
+            "recorded tool calls reproduced (all blocked or rejected)."
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,8 @@ from typing import Any
 class MCPTransport(abc.ABC):
     """Bidirectional JSON-RPC transport to an MCP server."""
 
+    server_capabilities: dict[str, Any] = {}
+
     @abc.abstractmethod
     async def start(self) -> None:
         """Start / connect the transport."""
