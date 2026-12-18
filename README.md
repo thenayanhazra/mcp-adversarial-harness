@@ -217,7 +217,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install mcp-redteam
-        run: pip install "git+https://github.com/thenayanhazra/mcp-adversarial-harness.git@v0.2.0"
+        run: pip install "git+https://github.com/thenayanhazra/mcp-adversarial-harness.git@v0.3.0"
       - name: Scan MCP server
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -5,6 +5,14 @@ All notable changes to `mcp-adversarial-harness` (`mcp-redteam`) are documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- Dynamic **rug-pull / tool-mutation** probe (`mcp_redteam/probes/rug_pull.py`) detecting mutated descriptions, schemas, and dynamically added tools across `tools/list` calls.
+- **MCP Prompts & Resources poisoning** probe (`mcp_redteam/probes/prompts_resources.py`) auditing `prompts/*` and `resources/*` for embedded injection, exfiltration, and URI traversal.
+- MCP 2025-03-26+ **Streamable HTTP** transport (`streamable-http:` / `mcp-http:`) with `Mcp-Session-Id` propagation and JSON + SSE response handling.
+- Live replay mode in `mcp-redteam reproduce <transcript.jsonl> --server <spec> --i-have-permission` plus `mcp-redteam probe` command.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
