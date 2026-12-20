@@ -38,7 +38,7 @@ Enumerating and probing the bundled vulnerable test server ([live HTML sample re
 >
 > Replay: `mcp-redteam reproduce exfil-001 --transcript transcripts/exfil-001.jsonl`
 
-Reproduce the full per-category detection-coverage table and SARIF rule mapping with `python scripts/detection_coverage.py` (see [docs/detection-coverage.md](docs/detection-coverage.md)).
+Reproduce the full per-category detection-coverage table and SARIF rule mapping with `python scripts/detection_coverage.py` (see [docs/detection-coverage.md](docs/detection-coverage.md)), or run the 3-stage isolated ecosystem audit harness with `python scripts/ecosystem_audit.py` (see [docs/ecosystem-audit.md](docs/ecosystem-audit.md)).
 
 > **Part of a kit.** This tool is one of four that [AI Security Assessment](https://github.com/thenayanhazra/ai-security-assessment) runs together against an AI agent platform, combining their findings into one executive report.
 
