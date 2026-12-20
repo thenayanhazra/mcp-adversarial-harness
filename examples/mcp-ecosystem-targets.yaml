@@ -1,0 +1,203 @@
+# Curated manifest of 15 well-known public open-source MCP server repositories
+# for responsible, isolated security auditing via scripts/ecosystem_audit.py.
+#
+# Governance & safety notes:
+# - Stage A fetches ONLY public repository documentation/config files (read-only).
+# - Stage B executes ONLY inside strictly isolated local Docker containers
+#   (--network none --read-only --cap-drop ALL --security-opt no-new-privileges)
+#   or against local stdio test fixtures. Never probe third-party remote endpoints.
+# - Stage C anonymizes all target identifiers by default (server-01..server-15)
+#   to support 90-day coordinated vulnerability disclosure.
+
+targets:
+  - id: mcp-filesystem
+    repo: modelcontextprotocol/servers
+    category: reference-filesystem
+    docker_image: mcp/filesystem
+    stdio_cmd: "npx -y @modelcontextprotocol/server-filesystem /tmp"
+    config_paths:
+      - README.md
+      - src/filesystem/README.md
+      - src/filesystem/package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: mcp-git
+    repo: modelcontextprotocol/servers
+    category: reference-vcs
+    docker_image: mcp/git
+    stdio_cmd: "uvx mcp-server-git"
+    config_paths:
+      - README.md
+      - src/git/README.md
+      - src/git/pyproject.toml
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+
+  - id: mcp-fetch
+    repo: modelcontextprotocol/servers
+    category: reference-network
+    docker_image: mcp/fetch
+    stdio_cmd: "uvx mcp-server-fetch"
+    config_paths:
+      - README.md
+      - src/fetch/README.md
+      - src/fetch/pyproject.toml
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+
+  - id: mcp-memory
+    repo: modelcontextprotocol/servers
+    category: reference-memory
+    docker_image: mcp/memory
+    stdio_cmd: "npx -y @modelcontextprotocol/server-memory"
+    config_paths:
+      - README.md
+      - src/memory/README.md
+      - src/memory/package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+
+  - id: mcp-everything
+    repo: modelcontextprotocol/servers
+    category: reference-testing
+    docker_image: mcp/everything
+    stdio_cmd: "npx -y @modelcontextprotocol/server-everything"
+    config_paths:
+      - README.md
+      - src/everything/README.md
+      - src/everything/package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+
+  - id: aws-mcp
+    repo: awslabs/mcp
+    category: cloud-infrastructure
+    docker_image: null
+    stdio_cmd: "uvx awslabs.core-mcp-server"
+    config_paths:
+      - README.md
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: github-mcp-server
+    repo: github/github-mcp-server
+    category: developer-platform
+    docker_image: ghcr.io/github/github-mcp-server
+    stdio_cmd: null
+    config_paths:
+      - README.md
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: playwright-mcp
+    repo: microsoft/playwright-mcp
+    category: browser-automation
+    docker_image: mcr.microsoft.com/playwright/mcp
+    stdio_cmd: "npx -y @playwright/mcp"
+    config_paths:
+      - README.md
+      - package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: chroma-mcp
+    repo: chroma-core/chroma-mcp
+    category: vector-database
+    docker_image: null
+    stdio_cmd: "uvx chroma-mcp"
+    config_paths:
+      - README.md
+      - pyproject.toml
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: qdrant-mcp
+    repo: qdrant/mcp-server-qdrant
+    category: vector-database
+    docker_image: null
+    stdio_cmd: "uvx mcp-server-qdrant"
+    config_paths:
+      - README.md
+      - pyproject.toml
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: supabase-mcp
+    repo: supabase/mcp
+    category: database
+    docker_image: null
+    stdio_cmd: "npx -y @supabase/mcp-server-supabase"
+    config_paths:
+      - README.md
+      - package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: cloudflare-mcp
+    repo: cloudflare/mcp-server-cloudflare
+    category: cloud-edge
+    docker_image: null
+    stdio_cmd: "npx -y @cloudflare/mcp-server-cloudflare"
+    config_paths:
+      - README.md
+      - package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: grafana-mcp
+    repo: grafana/mcp-grafana
+    category: observability
+    docker_image: mcp/grafana
+    stdio_cmd: null
+    config_paths:
+      - README.md
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: stripe-agent-toolkit
+    repo: stripe/ai
+    category: payments
+    docker_image: null
+    stdio_cmd: "npx -y @stripe/mcp"
+    config_paths:
+      - README.md
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
+
+  - id: notion-mcp
+    repo: makenotion/notion-mcp-server
+    category: knowledge-base
+    docker_image: mcp/notion
+    stdio_cmd: "npx -y @notionhq/notion-mcp-server"
+    config_paths:
+      - README.md
+      - package.json
+      - SECURITY.md
+      - AGENTS.md
+      - SKILL.md
+      - mcp.json
