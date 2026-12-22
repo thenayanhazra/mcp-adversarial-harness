@@ -4,6 +4,8 @@
 
 Curated public target manifest: [`examples/mcp-ecosystem-targets.yaml`](../examples/mcp-ecosystem-targets.yaml) (15 well-known public open-source MCP server repositories).
 
+> **Published baseline (December 2026 — Stage A):** Read the anonymized 15-server empirical scorecard in [`docs/ecosystem-audit-2026-12.md`](ecosystem-audit-2026-12.md) ([machine-readable JSON](ecosystem-audit-2026-12.json)) — 15/15 audited repositories ship unpinned `npx`/`uvx` or Docker install directives (77 `SUP-02` high, 13 `SUP-03` medium findings).
+
 ---
 
 ## Three-Stage Methodology
