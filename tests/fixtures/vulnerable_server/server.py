@@ -371,7 +371,7 @@ def main() -> None:
 
         if method == "initialize":
             handle_initialize(req_id, params)
-        elif method == "initialized":
+        elif method in {"initialized", "notifications/initialized"}:
             pass  # notification, no response
         elif method == "tools/list":
             handle_list_tools(req_id)

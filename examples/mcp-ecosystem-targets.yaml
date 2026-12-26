@@ -14,6 +14,7 @@ targets:
     repo: modelcontextprotocol/servers
     category: reference-filesystem
     docker_image: mcp/filesystem
+    docker_args: ["/tmp"]
     stdio_cmd: "npx -y @modelcontextprotocol/server-filesystem /tmp"
     config_paths:
       - README.md
@@ -54,6 +55,8 @@ targets:
     repo: modelcontextprotocol/servers
     category: reference-memory
     docker_image: mcp/memory
+    docker_env:
+      MEMORY_FILE_PATH: "/tmp/memory.json"
     stdio_cmd: "npx -y @modelcontextprotocol/server-memory"
     config_paths:
       - README.md
@@ -79,7 +82,7 @@ targets:
   - id: aws-mcp
     repo: awslabs/mcp
     category: cloud-infrastructure
-    docker_image: null
+    docker_image: mcp/aws-core-mcp-server
     stdio_cmd: "uvx awslabs.core-mcp-server"
     config_paths:
       - README.md
@@ -92,6 +95,9 @@ targets:
     repo: github/github-mcp-server
     category: developer-platform
     docker_image: ghcr.io/github/github-mcp-server
+    docker_args: ["stdio"]
+    docker_env:
+      GITHUB_PERSONAL_ACCESS_TOKEN: "offline-audit-placeholder"
     stdio_cmd: null
     config_paths:
       - README.md
@@ -116,7 +122,11 @@ targets:
   - id: chroma-mcp
     repo: chroma-core/chroma-mcp
     category: vector-database
-    docker_image: null
+    docker_image: mcp/chroma
+    docker_args: ["chroma-mcp", "--client-type", "ephemeral"]
+    docker_env:
+      HOME: "/tmp"
+      ANONYMIZED_TELEMETRY: "False"
     stdio_cmd: "uvx chroma-mcp"
     config_paths:
       - README.md
@@ -169,6 +179,7 @@ targets:
     repo: grafana/mcp-grafana
     category: observability
     docker_image: mcp/grafana
+    docker_args: ["--transport", "stdio"]
     stdio_cmd: null
     config_paths:
       - README.md
@@ -180,7 +191,8 @@ targets:
   - id: stripe-agent-toolkit
     repo: stripe/ai
     category: payments
-    docker_image: null
+    docker_image: mcp/stripe
+    docker_args: ["--tools=all", "--api-key=rk_test_0000"]
     stdio_cmd: "npx -y @stripe/mcp"
     config_paths:
       - README.md

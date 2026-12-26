@@ -4,7 +4,7 @@
 
 Curated public target manifest: [`examples/mcp-ecosystem-targets.yaml`](../examples/mcp-ecosystem-targets.yaml) (15 well-known public open-source MCP server repositories).
 
-> **Published baseline (December 2026 — Stage A):** Read the anonymized 15-server empirical scorecard in [`docs/ecosystem-audit-2026-12.md`](ecosystem-audit-2026-12.md) ([machine-readable JSON](ecosystem-audit-2026-12.json)) — 15/15 audited repositories ship unpinned `npx`/`uvx` or Docker install directives (77 `SUP-02` high, 13 `SUP-03` medium findings).
+> **Published baseline (December 2026 — Stage A + Stage B):** Read the anonymized 15-server empirical scorecard in [`docs/ecosystem-audit-2026-12.md`](ecosystem-audit-2026-12.md) ([machine-readable JSON](ecosystem-audit-2026-12.json)) — 15/15 static + 12/15 live Docker-isolated Stage B servers probed, 239 total MCP tools enumerated, 93 static supply-chain findings (77 `SUP-02` high, 16 `SUP-03` medium), and 0 confirmed dynamic protocol/poisoning findings.
 
 ---
 
@@ -37,23 +37,25 @@ Stage B (`--dynamic`) connects to an **isolated local MCP server** over stdio JS
 
 #### Mandatory Isolation Policy
 
-Stage B **never** probes arbitrary remote or internet-hosted MCP endpoints (`http://`, `https://`, `sse:`, `streamable-http:` specs are rejected unconditionally). Target containers are executed strictly via local hardened Docker flags:
+Stage B **never** probes arbitrary remote or internet-hosted MCP endpoints (`http://`, `https://`, `sse:`, `streamable-http:` specs are rejected unconditionally). Target containers are executed strictly via local hardened Docker flags (plus optional per-target `docker_env` and `docker_args` declared in the manifest for stdio mode):
 
 ```bash
 docker run --rm -i \
   --network none \
   --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m \
   --cap-drop ALL \
   --security-opt no-new-privileges \
   --memory 256m \
   --cpus 1 \
-  <image>
+  <image> [docker_args...]
 ```
 
 | Flag | Security Control |
 |---|---|
 | `--network none` | Completely disables outbound/inbound networking; prevents data exfiltration or SSRF during probing |
 | `--read-only` | Mounts the container root filesystem read-only |
+| `--tmpfs /tmp:rw,noexec,nosuid,size=16m` | Provides a bounded, non-executable, ephemeral scratch `/tmp` for servers that require a local path or temp state |
 | `--cap-drop ALL` | Drops all Linux kernel capabilities |
 | `--security-opt no-new-privileges` | Blocks privilege escalation via setuid/setgid binaries |
 | `--memory 256m --cpus 1` | Caps CPU and RAM against resource-exhaustion / runaway server loops |
