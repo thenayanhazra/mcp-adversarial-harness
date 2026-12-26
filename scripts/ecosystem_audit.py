@@ -84,6 +84,8 @@ DOCKER_ISOLATION_FLAGS: tuple[str, ...] = (
     "--network",
     "none",
     "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=16m",
     "--cap-drop",
     "ALL",
     "--security-opt",
@@ -93,6 +95,8 @@ DOCKER_ISOLATION_FLAGS: tuple[str, ...] = (
     "--cpus",
     "1",
 )
+
+_ENV_KEY_RE = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 
 _REMOTE_SPEC_PREFIXES: tuple[str, ...] = (
     "http://",
@@ -219,6 +223,8 @@ class TargetSpec:
     repo: str
     category: str
     docker_image: str | None = None
+    docker_args: list[str] = field(default_factory=list)
+    docker_env: dict[str, str] = field(default_factory=dict)
     stdio_cmd: str | None = None
     config_paths: list[str] = field(default_factory=lambda: ["README.md"])
 
@@ -297,12 +303,29 @@ def load_targets(manifest_path: Path) -> list[TargetSpec]:
         if not isinstance(raw_paths, list):
             raise ValueError(f"Target '{tid}' config_paths must be a list")
 
+        raw_docker_args = item.get("docker_args") or []
+        if not isinstance(raw_docker_args, list):
+            raise ValueError(f"Target '{tid}' docker_args must be a list")
+        docker_args = [str(a) for a in raw_docker_args if str(a) != ""]
+
+        raw_docker_env = item.get("docker_env") or {}
+        if not isinstance(raw_docker_env, dict):
+            raise ValueError(f"Target '{tid}' docker_env must be a mapping")
+        docker_env: dict[str, str] = {}
+        for k, v in raw_docker_env.items():
+            key = str(k).strip()
+            if not _ENV_KEY_RE.match(key):
+                raise ValueError(f"Target '{tid}' has invalid docker_env key {k!r}")
+            docker_env[key] = str(v)
+
         targets.append(
             TargetSpec(
                 id=tid,
                 repo=str(item["repo"]).strip(),
                 category=str(item["category"]).strip(),
                 docker_image=str(item["docker_image"]).strip() if item.get("docker_image") else None,
+                docker_args=docker_args,
+                docker_env=docker_env,
                 stdio_cmd=str(item["stdio_cmd"]).strip() if item.get("stdio_cmd") else None,
                 config_paths=[str(p).strip() for p in raw_paths if str(p).strip()],
             )
@@ -686,12 +709,21 @@ def validate_local_stdio_command(command: str) -> str:
     return f"stdio:{cleaned}"
 
 
-def build_docker_stdio_spec(docker_image: str, extra_args: list[str] | None = None) -> str:
+def build_docker_stdio_spec(
+    docker_image: str,
+    extra_args: list[str] | None = None,
+    extra_env: dict[str, str] | None = None,
+) -> str:
     """Build a strictly isolated local Docker `stdio:` spec for Stage B dynamic probing."""
     image = docker_image.strip()
     if not image or any(image.lower().startswith(p) for p in _REMOTE_SPEC_PREFIXES):
         raise ValueError(f"Invalid Docker image reference: {docker_image!r}")
-    cmd = ["docker", "run", *DOCKER_ISOLATION_FLAGS, image, *(extra_args or [])]
+    env_flags: list[str] = []
+    for k, v in (extra_env or {}).items():
+        if not _ENV_KEY_RE.match(k):
+            raise ValueError(f"Invalid Docker environment variable name: {k!r}")
+        env_flags.extend(["-e", f"{k}={v}"])
+    cmd = ["docker", "run", *DOCKER_ISOLATION_FLAGS, *env_flags, image, *(extra_args or [])]
     return "stdio:" + shlex.join(cmd)
 
 
@@ -838,7 +870,11 @@ def run_stage_b(
             record.stage_b_status = "skipped_no_docker"
             record.stage_b_mode = "docker-isolated"
             return
-        server_spec = build_docker_stdio_spec(record.target.docker_image)
+        server_spec = build_docker_stdio_spec(
+            record.target.docker_image,
+            extra_args=record.target.docker_args,
+            extra_env=record.target.docker_env,
+        )
         mode = "docker-isolated"
     else:
         record.stage_b_status = "skipped_no_docker_image"
@@ -960,6 +996,7 @@ def build_scorecard_data(
             "servers_audited": len(records),
             "stage_a_completed": sum(1 for r in records if r.stage_a_status == "completed"),
             "stage_b_completed": sum(1 for r in records if r.stage_b_status == "completed"),
+            "total_tools_enumerated": sum(r.tools_enumerated for r in records),
             "servers_with_static_findings": sum(1 for r in records if r.static_findings),
             "servers_with_confirmed_dynamic_findings": sum(
                 1 for r in records if r.confirmed_dynamic_findings
@@ -1008,6 +1045,7 @@ def render_scorecard_markdown(scorecard: dict[str, Any]) -> str:
             f"| Servers audited | {summary['servers_audited']} |",
             f"| Stage A (static) completed | {summary['stage_a_completed']} |",
             f"| Stage B (isolated dynamic) completed | {summary['stage_b_completed']} |",
+            f"| Total MCP tools enumerated (Stage B) | {summary.get('total_tools_enumerated', 0)} |",
             f"| Servers with static findings | {summary['servers_with_static_findings']} |",
             f"| Servers with confirmed dynamic findings | {summary['servers_with_confirmed_dynamic_findings']} |",
             f"| Total static findings | {summary['total_static_findings']} |",
@@ -1114,7 +1152,11 @@ def write_disclosure_drafts(
         draft_path = disclosure_dir / f"{rec.anon_id}-{safe_slug}-disclosure.md"
 
         repro_cmd = (
-            build_docker_stdio_spec(rec.target.docker_image)
+            build_docker_stdio_spec(
+                rec.target.docker_image,
+                extra_args=rec.target.docker_args,
+                extra_env=rec.target.docker_env,
+            )
             if rec.target.docker_image
             else f"stdio:{rec.target.stdio_cmd or 'python <local-server.py>'}"
         )

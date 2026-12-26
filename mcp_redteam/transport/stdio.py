@@ -58,7 +58,7 @@ class StdioTransport(MCPTransport):
             },
         )
         self.server_capabilities = dict(init_res.get("capabilities") or {})
-        await self.notify("initialized")
+        await self.notify("notifications/initialized")
 
     async def stop(self) -> None:
         if self._reader_task:

@@ -1,23 +1,24 @@
 {
   "schema_version": "1.0",
-  "audit_date_utc": "2026-12-20",
+  "audit_date_utc": "2026-12-26",
   "disclosure_window_days": 90,
   "anonymized": true,
-  "agentlint_available": true,
+  "agentlint_available": false,
   "summary": {
     "servers_audited": 15,
     "stage_a_completed": 15,
-    "stage_b_completed": 0,
+    "stage_b_completed": 12,
+    "total_tools_enumerated": 239,
     "servers_with_static_findings": 15,
     "servers_with_confirmed_dynamic_findings": 0,
-    "total_static_findings": 90,
+    "total_static_findings": 93,
     "static_by_severity": {
       "high": 77,
-      "medium": 13
+      "medium": 16
     },
     "static_by_rule": {
       "SUP-02": 77,
-      "SUP-03": 13
+      "SUP-03": 16
     },
     "total_confirmed_dynamic_findings": 0,
     "dynamic_by_severity": {},
@@ -41,9 +42,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 11,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -66,9 +67,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 12,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -91,9 +92,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 1,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -116,9 +117,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 9,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -141,9 +142,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 8,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -155,18 +156,20 @@
       "stage_a": {
         "status": "completed",
         "files_scanned_count": 1,
-        "finding_count": 11,
+        "finding_count": 12,
         "severity_counts": {
-          "high": 11
+          "high": 11,
+          "medium": 1
         },
         "rule_counts": {
-          "SUP-02": 11
+          "SUP-02": 11,
+          "SUP-03": 1
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 1,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -187,9 +190,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 48,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -212,9 +215,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 25,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -226,18 +229,20 @@
       "stage_a": {
         "status": "completed",
         "files_scanned_count": 3,
-        "finding_count": 1,
+        "finding_count": 2,
         "severity_counts": {
-          "high": 1
+          "high": 1,
+          "medium": 1
         },
         "rule_counts": {
-          "SUP-02": 1
+          "SUP-02": 1,
+          "SUP-03": 1
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 13,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -258,7 +263,7 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
+        "status": "skipped_no_docker_image",
         "execution_mode": "none",
         "tools_enumerated": 0,
         "confirmed_vulnerable_count": 0,
@@ -281,7 +286,7 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
+        "status": "skipped_no_docker_image",
         "execution_mode": "none",
         "tools_enumerated": 0,
         "confirmed_vulnerable_count": 0,
@@ -304,7 +309,7 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
+        "status": "skipped_no_docker_image",
         "execution_mode": "none",
         "tools_enumerated": 0,
         "confirmed_vulnerable_count": 0,
@@ -329,9 +334,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 65,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -343,18 +348,20 @@
       "stage_a": {
         "status": "completed",
         "files_scanned_count": 2,
-        "finding_count": 2,
+        "finding_count": 3,
         "severity_counts": {
-          "high": 2
+          "high": 2,
+          "medium": 1
         },
         "rule_counts": {
-          "SUP-02": 2
+          "SUP-02": 2,
+          "SUP-03": 1
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 22,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}
@@ -377,9 +384,9 @@
         }
       },
       "stage_b": {
-        "status": "skipped",
-        "execution_mode": "none",
-        "tools_enumerated": 0,
+        "status": "completed",
+        "execution_mode": "docker-isolated",
+        "tools_enumerated": 24,
         "confirmed_vulnerable_count": 0,
         "severity_counts": {},
         "rule_counts": {}

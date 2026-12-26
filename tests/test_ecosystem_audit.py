@@ -116,20 +116,32 @@ def test_stage_a_clean_pinned_config_has_zero_findings(tmp_path: Path) -> None:
 
 
 def test_stage_b_docker_isolation_flags_and_remote_rejection() -> None:
-    spec = ecosystem_audit.build_docker_stdio_spec("mcp/filesystem:1.0.0")
+    spec = ecosystem_audit.build_docker_stdio_spec(
+        "mcp/filesystem:1.0.0",
+        extra_args=["/tmp"],
+        extra_env={"MEMORY_FILE_PATH": "/tmp/memory.json"},
+    )
     assert spec.startswith("stdio:docker run ")
     for required_fragment in (
         "--rm",
         "-i",
         "--network none",
         "--read-only",
+        "--tmpfs /tmp:rw,noexec,nosuid,size=16m",
         "--cap-drop ALL",
         "--security-opt no-new-privileges",
         "--memory 256m",
         "--cpus 1",
-        "mcp/filesystem:1.0.0",
+        "-e MEMORY_FILE_PATH=/tmp/memory.json",
+        "mcp/filesystem:1.0.0 /tmp",
     ):
         assert required_fragment in spec
+
+    with pytest.raises(ValueError, match="Invalid Docker environment variable name"):
+        ecosystem_audit.build_docker_stdio_spec(
+            "mcp/filesystem:1.0.0",
+            extra_env={"--privileged": "1"},
+        )
 
     for forbidden in (
         "https://example.com/mcp",
@@ -140,6 +152,79 @@ def test_stage_b_docker_isolation_flags_and_remote_rejection() -> None:
     ):
         with pytest.raises(ValueError, match="Refusing to probe remote endpoint"):
             ecosystem_audit.validate_local_stdio_command(forbidden)
+
+
+def test_load_targets_validates_docker_args_and_env(tmp_path: Path) -> None:
+    valid_manifest = tmp_path / "valid.yaml"
+    valid_manifest.write_text(
+        "targets:\n"
+        "  - id: demo-fs\n"
+        "    repo: example/demo-fs\n"
+        "    category: reference-filesystem\n"
+        "    docker_image: mcp/filesystem\n"
+        "    docker_args: ['/tmp']\n"
+        "    docker_env:\n"
+        "      HOME: '/tmp'\n"
+        "    config_paths: [README.md]\n",
+        encoding="utf-8",
+    )
+    loaded = ecosystem_audit.load_targets(valid_manifest)
+    assert len(loaded) == 1
+    assert loaded[0].docker_args == ["/tmp"]
+    assert loaded[0].docker_env == {"HOME": "/tmp"}
+
+    bad_args = tmp_path / "bad_args.yaml"
+    bad_args.write_text(
+        "targets:\n"
+        "  - id: demo\n"
+        "    repo: example/demo\n"
+        "    category: test\n"
+        "    docker_args: '/tmp'\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="docker_args must be a list"):
+        ecosystem_audit.load_targets(bad_args)
+
+    bad_env = tmp_path / "bad_env.yaml"
+    bad_env.write_text(
+        "targets:\n"
+        "  - id: demo\n"
+        "    repo: example/demo\n"
+        "    category: test\n"
+        "    docker_env:\n"
+        "      invalid-key: '1'\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="invalid docker_env key"):
+        ecosystem_audit.load_targets(bad_env)
+
+
+def test_published_scorecard_is_strictly_anonymized() -> None:
+    md_path = REPO_ROOT / "docs" / "ecosystem-audit-2026-12.md"
+    json_path = REPO_ROOT / "docs" / "ecosystem-audit-2026-12.json"
+    md_text = md_path.read_text(encoding="utf-8").lower()
+    json_text = json_path.read_text(encoding="utf-8").lower()
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+
+    assert data["anonymized"] is True
+    assert data["summary"]["servers_audited"] == 15
+    assert data["summary"]["stage_a_completed"] == 15
+    assert data["summary"]["stage_b_completed"] == 12
+    assert data["summary"]["total_tools_enumerated"] == 239
+
+    targets = ecosystem_audit.load_targets(MANIFEST_PATH)
+    assert sum(1 for t in targets if t.docker_image) == 12
+
+    for target in targets:
+        org, repo_name = target.repo.split("/", 1)
+        candidates = [target.id, target.repo, org]
+        if repo_name not in {"servers", "mcp", "ai"}:
+            candidates.append(repo_name)
+        if target.docker_image:
+            candidates.append(target.docker_image)
+        for sensitive in candidates:
+            assert sensitive.lower() not in md_text, f"Leaked {sensitive!r} in published .md"
+            assert sensitive.lower() not in json_text, f"Leaked {sensitive!r} in published .json"
 
 
 def test_stage_b_local_dynamic_audit_against_vulnerable_fixture(tmp_path: Path) -> None:
