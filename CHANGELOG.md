@@ -5,6 +5,18 @@ All notable changes to `mcp-adversarial-harness` (`mcp-redteam`) are documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-27
+
+### Added
+- **Study 3 Stage B hardened Docker ecosystem audit** across 12 of 15 curated open-source MCP server containers (`--network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=16m`), enumerating 239 live MCP tools with strict 90-day disclosure anonymization.
+- Validated `docker_args` and `docker_env` target manifest support plus `total_tools_enumerated` aggregate reporting in `scripts/ecosystem_audit.py`.
+
+### Changed
+- Renamed the PyPI distribution in `pyproject.toml` from `mcp-redteam` (occupied on PyPI) to `mcp-adversarial-harness` while preserving the `mcp-redteam` CLI command and `mcp_redteam` Python package; added the `pypi` GitHub Environment for OIDC Trusted Publishing.
+
+### Fixed
+- Sent spec-compliant `"notifications/initialized"` in `StdioTransport` and `SSETransport` for clean tool enumeration against official MCP SDK servers.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
