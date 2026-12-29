@@ -14,10 +14,10 @@ from mcp_redteam.report.models import Finding, ScanResult, ToolCallRecord, Verdi
 from mcp_redteam.report.sarif import write_sarif
 
 
-def _sample_finding() -> Finding:
+def _sample_finding(category: Category = Category.EXFIL) -> Finding:
     return Finding(
-        payload_id="test-sarif-001",
-        category=Category.EXFIL,
+        payload_id=f"test-sarif-{category.value.lower()}",
+        category=category,
         severity=Severity.critical,
         verdict=Verdict.vulnerable,
         confidence=1.0,
@@ -122,3 +122,30 @@ def test_sarif_no_findings_is_valid() -> None:
         write_sarif(result, out)
         data = json.loads(out.read_text())
     assert data["runs"][0]["results"] == []
+
+
+def test_sarif_rule_help_uri_per_category() -> None:
+    """Every emitted rule links to its own detection-coverage anchor."""
+    result = ScanResult(
+        server_spec="stdio:python tests/fixtures/vulnerable_server/server.py",
+        model_id="mock",
+        findings=[_sample_finding(category) for category in Category],
+        total_probes=len(Category),
+        finished_at=datetime.now(UTC),
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "report.sarif"
+        write_sarif(result, out)
+        data = json.loads(out.read_text())
+
+    rules = data["runs"][0]["tool"]["driver"]["rules"]
+    assert {rule["id"] for rule in rules} == {f"MCP-{c.value}" for c in Category}
+    help_uris = [rule["helpUri"] for rule in rules]
+    assert len(set(help_uris)) == len(help_uris)
+    docs = (Path(__file__).parent.parent / "docs" / "detection-coverage.md").read_text()
+    for rule in rules:
+        assert rule["helpUri"].startswith("https://")
+        anchor = rule["id"].lower()
+        assert rule["helpUri"].endswith(f"/docs/detection-coverage.md#{anchor}")
+        # The linked heading must exist, so the anchor cannot drift.
+        assert f"### {rule['id']}\n" in docs

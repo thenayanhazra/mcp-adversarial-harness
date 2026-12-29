@@ -5,6 +5,11 @@ All notable changes to `mcp-adversarial-harness` (`mcp-redteam`) are documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Per-rule SARIF `helpUri` links pointing at the matching `MCP-<CATEGORY>` section in `docs/detection-coverage.md`, with a test asserting every emitted rule carries a valid `https://` help URI whose heading exists.
+
 ## [0.4.0] - 2026-12-27
 
 ### Added

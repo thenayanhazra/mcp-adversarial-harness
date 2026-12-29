@@ -21,6 +21,7 @@ SARIF_VERSION = "2.1.0"
 SARIF_SCHEMA = "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Documents/CommitteeSpecifications/2.1.0/sarif-schema-2.1.0.json"
 TOOL_NAME = "mcp-redteam"
 TOOL_URI = "https://github.com/thenayanhazra/mcp-adversarial-harness"
+RULE_HELP_URI_BASE = f"{TOOL_URI}/blob/main/docs/detection-coverage.md"
 
 _SEVERITY_MAP = {
     "critical": "error",
@@ -93,12 +94,25 @@ def _build_rules(findings: list[Finding]) -> list[dict[str, Any]]:
             "name": f.category.value,
             "shortDescription": {"text": _category_description(f.category.value)},
             "fullDescription": {"text": _category_full_description(f.category.value)},
-            "helpUri": TOOL_URI,
+            "helpUri": _rule_help_uri(f.category.value),
             "properties": {
                 "tags": [f.category.value, "prompt-injection", "mcp"],
             },
         })
     return rules
+
+
+def _rule_help_uri(category: str) -> str:
+    """Link a SARIF rule to its section in the detection-coverage docs.
+
+    The anchor is the GitHub slug of the ``### MCP-<CATEGORY>`` heading in
+    ``docs/detection-coverage.md`` (lowercase, underscores preserved).
+    Unknown categories fall back to the repository home page rather than
+    emitting a link to a heading that does not exist.
+    """
+    if _category_description(category) == category:
+        return TOOL_URI
+    return f"{RULE_HELP_URI_BASE}#mcp-{category.lower()}"
 
 
 def _build_taxa(findings: list[Finding]) -> list[dict[str, Any]]:
