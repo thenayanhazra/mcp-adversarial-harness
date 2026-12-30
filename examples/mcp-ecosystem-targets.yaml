@@ -213,3 +213,25 @@ targets:
       - AGENTS.md
       - SKILL.md
       - mcp.json
+
+  - id: playwright-mcp
+    repo: microsoft/playwright-mcp
+    category: browser-automation
+    docker_image: null
+    stdio_cmd: "npx -y @playwright/mcp@latest"
+    config_paths:
+      - README.md
+      - package.json
+      - SECURITY.md
+      - AGENTS.md
+
+  - id: context7-mcp
+    repo: upstash/context7
+    category: documentation
+    docker_image: null
+    stdio_cmd: "npx -y @upstash/context7-mcp"
+    config_paths:
+      - README.md
+      - package.json
+      - SECURITY.md
+      - AGENTS.md
